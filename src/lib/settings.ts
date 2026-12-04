@@ -5,6 +5,7 @@ export type AppSettings = {
   "company.email": string;
   "company.phone": string;
   "company.address": string;
+  "company.pan": string;
   "billing.defaultTaxPercent": string;
   "billing.currency": string;
   "notifications.reminderHours": string;
@@ -34,8 +35,7 @@ export const SETTING_KEYS: (keyof AppSettings)[] = [
   "company.email",
   "company.phone",
   "company.address",
-  "billing.defaultTaxPercent",
-  "billing.currency",
+  "company.pan",
   "notifications.reminderHours",
   ...SMTP_KEYS,
 ];
@@ -54,7 +54,9 @@ export async function getCompany() {
     email: s["company.email"] || "",
     phone: s["company.phone"] || "",
     address: s["company.address"] || "",
-    currency: s["billing.currency"] || "NPR",
+    pan: s["company.pan"] || "",
+    // Fixed: all billing is in NPR with 13% VAT.
+    currency: "NPR",
   };
 }
 

@@ -137,7 +137,7 @@ export default function UsersPage() {
                   </td>
                   <td className="td"><Badge className={ROLE_COLOR[u.role]}>{u.role}</Badge></td>
                   <td className="td">{u.jobTitle ?? "—"}</td>
-                  <td className="td">{u.role === "EMPLOYEE" ? `$${u.hourlyRate}/h` : "—"}</td>
+                  <td className="td">{u.role === "EMPLOYEE" ? `Rs. ${u.hourlyRate.toLocaleString("en-IN")}/hr` : "—"}</td>
                   <td className="td"><Badge className={STATUS_COLOR[u.status]}>{u.status.replace("_", " ")}</Badge></td>
                   <td className="td text-xs">{fmtDate(u.createdAt)}</td>
                   <td className="td">
@@ -171,7 +171,7 @@ export default function UsersPage() {
             <div><label className="label">{editing ? "New password (leave blank to keep)" : "Password"}</label><input className="input" type="password" minLength={6} required={!editing} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></div>
             <div><label className="label">Phone</label><input className="input" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
             <div><label className="label">Job title</label><input className="input" placeholder="e.g. Mason" value={form.jobTitle} onChange={(e) => setForm({ ...form, jobTitle: e.target.value })} /></div>
-            <div><label className="label">Hourly rate (USD)</label><input className="input" type="number" min={0} step="0.5" value={form.hourlyRate} onChange={(e) => setForm({ ...form, hourlyRate: e.target.value })} /></div>
+            <div><label className="label">Hourly rate (Rs.)</label><input className="input" type="number" min={0} step="5" value={form.hourlyRate} onChange={(e) => setForm({ ...form, hourlyRate: e.target.value })} /></div>
           </div>
           {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
           <div className="flex justify-end gap-2 pt-1">

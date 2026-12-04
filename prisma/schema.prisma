@@ -48,8 +48,11 @@ enum PaymentMethod {
   CASH
   BANK_TRANSFER
   CARD
-  UPI
+  UPI // legacy, no longer offered
   CHEQUE
+  ESEWA
+  KHALTI
+  FONEPAY
   OTHER
 }
 
@@ -344,11 +347,13 @@ model Invoice {
   clientName  String
   clientEmail String?
   clientPhone String?
+  clientPan     String? // buyer PAN/VAT no. (required on Nepal tax invoices for registered buyers)
+  clientAddress String?
   siteId      String?
   status      InvoiceStatus @default(DRAFT)
   issueDate   DateTime      @default(now())
   dueDate     DateTime
-  taxPercent  Float         @default(0)
+  taxPercent  Float         @default(13) // Nepal VAT
   currency    String        @default("NPR")
   notes       String?
   createdById String

@@ -1,62 +1,54 @@
-import { ReactNode, useEffect, useState, useCallback } from "react";
+import { ReactNode, useCallback, useEffect } from "react";
 import { clsx } from "clsx";
-import { CURRENCIES, formatMoney, currencySymbol } from "@/lib/currency";
+import { X, Inbox, type LucideIcon } from "lucide-react";
+import { formatMoney, formatMoneyCompact, CURRENCY } from "@/lib/currency";
 
-/**
- * Base-currency hook: reads the company default currency from settings
- * (fetched once per page load via /api/settings/public) and re-renders
- * when it arrives. Falls back to NPR immediately so numbers never flash
- * in the wrong currency.
- */
+/** All money is NPR. Kept as a hook so existing screens keep working. */
 export function useBaseCurrency(): string {
-  const [code, setCode] = useState("NPR");
-  useEffect(() => {
-    let alive = true;
-    fetch("/api/settings/public")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (alive && d?.currency) setCode(d.currency);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return code;
+  return CURRENCY;
 }
 
-/** Format with the company base currency (pass a code to override). */
+/** Money formatter (always NPR). */
 export function useMoney(decimals = 2) {
-  const base = useBaseCurrency();
-  return useCallback((n: number, code?: string) => formatMoney(n, code ?? base, decimals), [base, decimals]);
+  return useCallback((n: number) => formatMoney(n, CURRENCY, decimals), [decimals]);
 }
+
+const TONES = {
+  brand: { icon: "bg-brand-50 text-brand-600 ring-brand-100", bar: "from-brand-400 to-brand-500" },
+  blue: { icon: "bg-blue-50 text-blue-600 ring-blue-100", bar: "from-blue-400 to-blue-500" },
+  emerald: { icon: "bg-emerald-50 text-emerald-600 ring-emerald-100", bar: "from-emerald-400 to-emerald-500" },
+  red: { icon: "bg-red-50 text-red-600 ring-red-100", bar: "from-red-400 to-red-500" },
+  violet: { icon: "bg-violet-50 text-violet-600 ring-violet-100", bar: "from-violet-400 to-violet-500" },
+  slate: { icon: "bg-slate-100 text-slate-600 ring-slate-200", bar: "from-slate-300 to-slate-400" },
+} as const;
+export type Tone = keyof typeof TONES;
 
 export function StatCard({
   label,
   value,
   sub,
   accent = "brand",
+  icon: Icon,
 }: {
   label: string;
   value: ReactNode;
   sub?: ReactNode;
-  accent?: "brand" | "blue" | "emerald" | "red" | "slate";
+  accent?: Tone;
+  icon?: LucideIcon;
 }) {
-  const accents: Record<string, string> = {
-    brand: "bg-brand-500/10 text-brand-700",
-    blue: "bg-blue-500/10 text-blue-700",
-    emerald: "bg-emerald-500/10 text-emerald-700",
-    red: "bg-red-500/10 text-red-700",
-    slate: "bg-slate-500/10 text-slate-700",
-  };
+  const t = TONES[accent] ?? TONES.brand;
   return (
-    <div className="card p-4">
-      <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
-        <span className={clsx("h-8 w-8 rounded-lg", accents[accent])} />
+    <div className="card relative overflow-hidden p-5">
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-[13px] font-medium text-slate-500">{label}</p>
+        {Icon && (
+          <span className={clsx("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1", t.icon)}>
+            <Icon className="h-[18px] w-[18px]" />
+          </span>
+        )}
       </div>
-      <p className="mt-2 text-2xl font-extrabold text-slate-900">{value}</p>
-      {sub ? <p className="mt-1 text-xs text-slate-500">{sub}</p> : null}
+      <p className="money mt-1 text-[26px] font-bold leading-tight tracking-tight text-slate-900">{value}</p>
+      {sub ? <p className="mt-1.5 text-xs text-slate-500">{sub}</p> : null}
     </div>
   );
 }
@@ -65,22 +57,25 @@ export function Badge({ children, className }: { children: ReactNode; className?
   return <span className={clsx("badge", className)}>{children}</span>;
 }
 
-export function Progress({ value }: { value: number }) {
+export function Progress({ value, className }: { value: number; className?: string }) {
   const v = Math.max(0, Math.min(100, value));
   const color = v >= 100 ? "bg-emerald-500" : v >= 50 ? "bg-blue-500" : "bg-brand-500";
   return (
-    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-      <div className={clsx("h-full rounded-full transition-all", color)} style={{ width: `${v}%` }} />
+    <div className={clsx("h-1.5 w-full overflow-hidden rounded-full bg-slate-100", className)}>
+      <div className={clsx("h-full rounded-full transition-all duration-500", color)} style={{ width: `${v}%` }} />
     </div>
   );
 }
 
-export function EmptyState({ title, hint }: { title: string; hint?: string }) {
+export function EmptyState({ title, hint, icon: Icon = Inbox, action }: { title: string; hint?: string; icon?: LucideIcon; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center">
-      <span className="text-3xl">🗂️</span>
-      <p className="mt-2 font-semibold text-slate-700">{title}</p>
-      {hint ? <p className="mt-1 text-sm text-slate-500">{hint}</p> : null}
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white/60 px-6 py-14 text-center">
+      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+        <Icon className="h-6 w-6" />
+      </span>
+      <p className="mt-3 font-semibold text-slate-800">{title}</p>
+      {hint ? <p className="mt-1 max-w-sm text-sm text-slate-500">{hint}</p> : null}
+      {action ? <div className="mt-5">{action}</div> : null}
     </div>
   );
 }
@@ -91,60 +86,92 @@ export function Modal({
   title,
   children,
   wide,
+  xl,
+  subtitle,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
   wide?: boolean;
+  /** Extra-wide (for forms with a map or side-by-side panels). */
+  xl?: boolean;
+  subtitle?: string;
 }) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [open, onClose]);
+
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 sm:p-8">
-      <div className={clsx("w-full rounded-2xl bg-white shadow-xl", wide ? "max-w-3xl" : "max-w-lg")}>
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-          <h3 className="text-base font-bold text-slate-900">{title}</h3>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Close">
-            ✕
+    // No close-on-backdrop-click: a stray click shouldn't wipe a half-filled form.
+    <div className="fade-in fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-[2px] sm:p-8">
+      <div className={clsx("animate-in w-full rounded-2xl bg-white shadow-pop", xl ? "max-w-5xl" : wide ? "max-w-3xl" : "max-w-lg")}>
+        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+            {subtitle ? <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p> : null}
+          </div>
+          <button onClick={onClose} className="icon-btn -mr-2 h-8 w-8" aria-label="Close">
+            <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="px-5 py-4">{children}</div>
+        <div className="px-6 py-5">{children}</div>
       </div>
     </div>
   );
 }
 
-/** Currency dropdown options — shared by every money screen. */
-export function CurrencySelect({
+/** Filter chips row: [{ value, label, count? }] */
+export function FilterChips({
+  options,
   value,
   onChange,
-  className = "input",
 }: {
+  options: { value: string; label: string; count?: number; dot?: string }[];
   value: string;
-  onChange: (code: string) => void;
-  className?: string;
+  onChange: (v: string) => void;
 }) {
   return (
-    <select className={className} value={value} onChange={(e) => onChange(e.target.value)}>
-      {CURRENCIES.map((c) => (
-        <option key={c.code} value={c.code}>
-          {c.code} — {c.name} ({c.symbol.trim()})
-        </option>
+    <div className="flex flex-wrap gap-1.5">
+      {options.map((o) => (
+        <button key={o.value} onClick={() => onChange(o.value)} className={clsx("chip", value === o.value && "chip-active")}>
+          {o.dot && <span className={clsx("h-1.5 w-1.5 rounded-full", o.dot)} />}
+          {o.label}
+          {o.count !== undefined && (
+            <span className={clsx("rounded-full px-1.5 text-[10px]", value === o.value ? "bg-white/20" : "bg-slate-100 text-slate-500")}>{o.count}</span>
+          )}
+        </button>
       ))}
-    </select>
+    </div>
   );
 }
 
-export const money = (n: number, code = "NPR") => formatMoney(n, code, 0);
+/** Read-only replacement for the old currency dropdown: everything is NPR. */
+export function CurrencySelect(_props: { value?: string; onChange?: (code: string) => void; className?: string }) {
+  return (
+    <div className="input flex items-center justify-between bg-slate-50 text-slate-600">
+      <span>NPR · Nepalese Rupee (रू)</span>
+      <span className="text-xs text-slate-400">fixed</span>
+    </div>
+  );
+}
 
-/**
- * Formats an amount for a specific invoice/order currency. Use this when the
- * record carries its own currency (invoices, POs, SOs, BOQs) — plain `money`
- * formats in the company base currency.
- */
-export const moneyIn = (n: number, code: string) => formatMoney(n, code, 2);
-
-export const moneySym = (n: number, code: string) => `${currencySymbol(code)}${n.toLocaleString("en-IN")}`;
+/** Rs. 1,23,456 (no paisa) */
+export const money = (n: number, _code?: string) => formatMoney(n, CURRENCY, 0);
+/** Rs. 1,23,456.00 */
+export const moneyIn = (n: number, _code?: string) => formatMoney(n, CURRENCY, 2);
+/** Rs. 1.6 lakh */
+export const moneyShort = (n: number) => formatMoneyCompact(n);
+export const moneySym = (n: number, _code?: string) => formatMoney(n, CURRENCY, 0);
 
 export const fmtDate = (d: string | Date) =>
   new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });

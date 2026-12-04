@@ -14,7 +14,6 @@ const itemSchema = z.object({
 const createSchema = z.object({
   title: z.string().min(2).max(160),
   siteId: z.string().optional().nullable(),
-  currency: z.string().default("NPR"),
   notes: z.string().max(1000).optional().nullable(),
   items: z.array(itemSchema).min(1),
 });
@@ -46,7 +45,7 @@ export default handler(async (req, res) => {
         ref,
         title: data.title,
         siteId: data.siteId ?? null,
-        currency: data.currency,
+        currency: "NPR",
         notes: data.notes ?? null,
         createdById: me.id,
         items: { create: data.items },

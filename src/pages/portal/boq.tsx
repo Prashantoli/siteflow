@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Shell from "@/components/Shell";
 import { Modal, Badge, EmptyState, money } from "@/components/ui";
 import { homeFor, isManagement } from "@/lib/rbac";
-import { CURRENCIES } from "@/lib/currency";
 
 type BoqItem = { id?: string; description: string; unit: string; qty: number; rate: number; remark?: string | null };
 type InvOption = { id: string; name: string; code: string; unit: string; lastPrice: number; category: string | null };
@@ -207,7 +206,7 @@ export default function BoqPage() {
     setBusy(false);
   }
 
-  const curSym = (code: string) => CURRENCIES.find((c) => c.code === code)?.symbol ?? "";
+  const curSym = (_code?: string) => "Rs. ";
 
   return (
     <Shell title="Bill of Quantities (BOQ)" subtitle="Estimate materials & work items per site — Nepal PWD-style units">
@@ -227,8 +226,7 @@ export default function BoqPage() {
                   <div className="flex items-center gap-2">
                     <p className="text-sm font-extrabold text-slate-900">{b.ref}</p>
                     <Badge className={b.status === "APPROVED" ? "bg-emerald-100 text-emerald-700" : b.status === "SUPERSEDED" ? "bg-slate-100 text-slate-500" : "bg-blue-100 text-blue-700"}>{b.status}</Badge>
-                    <Badge className="bg-slate-100 text-slate-600">{b.currency}</Badge>
-                  </div>
+                                      </div>
                   <p className="mt-0.5 text-sm font-semibold text-slate-700">{b.title}</p>
                   <p className="text-xs text-slate-400">{b.site ? `🏗️ ${b.site.name} · ` : ""}by {b.createdBy.name} · {new Date(b.createdAt).toLocaleDateString()}</p>
                 </div>
@@ -274,12 +272,6 @@ export default function BoqPage() {
               <select className="input" value={form.siteId} onChange={(e) => setForm({ ...form, siteId: e.target.value })} disabled={!!editing}>
                 <option value="">— None —</option>
                 {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="label">Currency</label>
-              <select className="input" value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
-                {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code} — {c.name}</option>)}
               </select>
             </div>
             {editing && (

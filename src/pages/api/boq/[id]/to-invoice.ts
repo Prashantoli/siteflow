@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { ok, bad, apiManagement, sameOrigin } from "@/lib/api";
 import { orderTotals } from "@/lib/orders";
 import { nextInvoiceNumber } from "@/lib/invoicing";
+import { CURRENCY, VAT_PERCENT, formatMoney } from "@/lib/currency";
 
 /**
  * POST /api/boq/[id]/to-invoice — convert a BOQ into a draft invoice.
@@ -47,8 +48,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         status: "DRAFT",
         issueDate: new Date(),
         dueDate,
-        taxPercent: 0, // BOQ totals are pre-VAT estimates — manager sets VAT before sending
-        currency: boq.currency,
+        // BOQ rates are pre-VAT; the bill adds Nepal VAT on top.
+        taxPercent: VAT_PERCENT,
+        currency: CURRENCY,
         notes: `Converted from ${boq.ref} — ${boq.title}. [BOQ:${boq.ref}]`,
         createdById: me.id,
         items: {
@@ -63,14 +65,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       include: { items: true, site: { select: { name: true } } },
     });
 
-    const totals = orderTotals(boq.items, 0);
+    const totals = orderTotals(boq.items, VAT_PERCENT);
     await prisma.activityLog.create({
       data: {
         userId: me.id,
         action: "BOQ_CONVERTED_TO_INVOICE",
         entity: "Invoice",
         entityId: invoice.id,
-        detail: `${boq.ref} → ${number} (${totals.total})`,
+        detail: `${boq.ref} → ${number} (${formatMoney(totals.total)} incl. VAT)`,
       },
     });
 

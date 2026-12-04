@@ -3,7 +3,6 @@ import { getSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import Shell from "@/components/Shell";
 import { homeFor } from "@/lib/rbac";
-import { CURRENCIES } from "@/lib/currency";
 
 type Settings = Record<string, string>;
 type SmtpStatus = {
@@ -118,22 +117,18 @@ export default function SettingsPage() {
         </div>
 
         <div className="card p-5">
-          <h3 className="text-sm font-bold text-slate-800">Billing & Currency</h3>
-          <p className="mt-0.5 text-xs text-slate-500">Default currency used across invoices, BOQ, purchase and sales orders.</p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="label">Currency</label>
-              <select
-                className="input"
-                value={settings["billing.currency"] ?? "NPR"}
-                onChange={(e) => setSettings({ ...settings, "billing.currency": e.target.value })}
-              >
-                {CURRENCIES.map((c) => (
-                  <option key={c.code} value={c.code}>{c.code} — {c.name} ({c.symbol.trim()})</option>
-                ))}
-              </select>
+          <h3 className="text-sm font-bold text-slate-800">Billing &amp; tax</h3>
+          <p className="mt-0.5 text-xs text-slate-500">Every bill, invoice and order is issued in Nepalese Rupees with Nepal VAT added on top.</p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <p className="text-xs text-slate-500">Currency</p>
+              <p className="mt-0.5 font-semibold text-slate-900">NPR · Nepalese Rupee (रू)</p>
             </div>
-            {field("billing.defaultTaxPercent", "Default tax / VAT %", { type: "number" })}
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <p className="text-xs text-slate-500">VAT</p>
+              <p className="mt-0.5 font-semibold text-slate-900">13% added to every bill</p>
+            </div>
+            {field("company.pan", "Company PAN / VAT no. (printed on bills)")}
           </div>
         </div>
 

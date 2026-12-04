@@ -4,7 +4,9 @@ import dynamic from "next/dynamic";
 import { prisma } from "@/lib/prisma";
 import { homeFor } from "@/lib/rbac";
 import Shell from "@/components/Shell";
-import { StatCard, Progress, Badge, fmtDate } from "@/components/ui";
+import Link from "next/link";
+import { Users, MapPin, ListChecks, Wallet, ReceiptText } from "lucide-react";
+import { StatCard, Progress, Badge, fmtDate, moneyShort } from "@/components/ui";
 import { ChartCard, TasksByStatusChart, WorkloadChart, AttendanceTrendChart } from "@/components/charts";
 import { getWorkforceBoard, TASK_STATUS_LABEL } from "@/lib/workforce";
 import { computeTotals } from "@/lib/invoicing";
@@ -14,7 +16,7 @@ import { TaskStatus, Prisma } from "@prisma/client";
 // Leaflet touches `window` — client-side only (no SSR)
 const WorkforceMap = dynamic(() => import("@/components/WorkforceMap"), {
   ssr: false,
-  loading: () => <div className="card p-10 text-center text-sm text-slate-400">Loading map…</div>,
+  loading: () => <div className="card flex h-[420px] items-center justify-center text-sm text-slate-400">Loading map…</div>,
 });
 
 export default function Dashboard({
@@ -40,44 +42,96 @@ export default function Dashboard({
   mapWorkers: MapWorker[];
   mapSites: MapSite[];
 }) {
+  const overdueTone = stats.overdueTasks > 0;
   return (
-    <Shell title="Live Workforce Dashboard" subtitle="Real-time status across every active site">
-      <WorkforceMap workers={mapWorkers} sites={mapSites} />
-
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Workforce" value={stats.workers} sub={`${stats.busy} busy · ${stats.free} free`} accent="brand" />
-        <StatCard label="Active Sites" value={stats.activeSites} sub={`${sites.length} total sites`} accent="blue" />
-        <StatCard label="Open Tasks" value={stats.openTasks} sub={`${stats.overdueTasks} overdue`} accent={stats.overdueTasks > 0 ? "red" : "emerald"} />
-        <StatCard label="Receivables" value={`$${(receivables.outstanding / 1000).toFixed(1)}k`} sub={`$${(receivables.overdue / 1000).toFixed(1)}k overdue · $${(receivables.total / 1000).toFixed(1)}k billed`} accent="slate" />
+    <Shell
+      title="Dashboard"
+      subtitle="Everything happening across your sites today"
+      actions={
+        <>
+          <Link href="/portal/tasks" className="btn-outline"><ListChecks className="h-4 w-4" /> Assign task</Link>
+          <Link href="/portal/invoices" className="btn-primary"><ReceiptText className="h-4 w-4" /> New bill</Link>
+        </>
+      }
+    >
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Workforce" icon={Users} value={stats.workers} sub={<><b className="text-blue-600">{stats.busy} on site</b> · {stats.free} available</>} accent="blue" />
+        <StatCard label="Active sites" icon={MapPin} value={stats.activeSites} sub={`${sites.length} sites in total`} accent="brand" />
+        <StatCard
+          label="Open tasks"
+          icon={ListChecks}
+          value={stats.openTasks}
+          sub={overdueTone ? <span className="font-semibold text-red-600">{stats.overdueTasks} overdue</span> : `${stats.completedThisMonth} completed this month`}
+          accent={overdueTone ? "red" : "emerald"}
+        />
+        <StatCard
+          label="To collect (incl. VAT)"
+          icon={Wallet}
+          value={moneyShort(receivables.outstanding)}
+          sub={receivables.overdue > 0 ? <span className="font-semibold text-red-600">{moneyShort(receivables.overdue)} overdue</span> : `of ${moneyShort(receivables.total)} billed`}
+          accent="violet"
+        />
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <ChartCard title="Tasks by Status">
+        <ChartCard title="Tasks by status" subtitle="All tasks across every site">
           <TasksByStatusChart data={statusData} />
         </ChartCard>
-        <ChartCard title="Workload — Open Tasks per Worker">
+        <ChartCard title="Workload" subtitle="Open tasks per worker">
           <WorkloadChart data={workload} />
         </ChartCard>
-        <ChartCard title="Attendance — Last 14 Days">
+        <ChartCard title="Attendance" subtitle="Workers checked in, last 14 days">
           <AttendanceTrendChart data={attendanceTrend} />
         </ChartCard>
       </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {/* Site progress */}
-        <div className="card p-4">
+      <div className="mt-6 grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <div className="xl:col-span-2">
+          <WorkforceMap workers={mapWorkers} sites={mapSites} />
+        </div>
+
+        <div className="card flex flex-col p-5">
           <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-800">Site Progress</h3>
-            <a href="/portal/sites" className="text-xs font-semibold text-brand-600 hover:underline">View all →</a>
+            <h3 className="section-title">Upcoming deadlines</h3>
+            <Link href="/portal/tasks" className="text-xs font-semibold text-brand-700 hover:underline">View all</Link>
+          </div>
+          <ul className="-mx-2 flex-1 space-y-1">
+            {upcoming.map((t) => {
+              const due = new Date(t.dueDate);
+              const late = due.getTime() < Date.now();
+              return (
+                <li key={t.id} className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-slate-50">
+                  <div className={`flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl ${late ? "bg-red-50 text-red-700" : "bg-slate-100 text-slate-700"}`}>
+                    <span className="text-[10px] font-semibold uppercase leading-none">{due.toLocaleDateString("en-US", { month: "short" })}</span>
+                    <span className="text-base font-bold leading-tight">{due.getDate()}</span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-slate-800">{t.title}</p>
+                    <p className="truncate text-xs text-slate-500">{t.site} · {t.assignees} assigned</p>
+                  </div>
+                  <Badge className={PRIORITY[t.priority] ?? PRIORITY.LOW}>{t.priority.toLowerCase()}</Badge>
+                </li>
+              );
+            })}
+            {upcoming.length === 0 && <p className="py-6 text-center text-sm text-slate-400">Nothing due soon 🎉</p>}
+          </ul>
+        </div>
+      </div>
+
+      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="card p-5">
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="section-title">Site progress</h3>
+            <Link href="/portal/sites" className="text-xs font-semibold text-brand-700 hover:underline">All sites</Link>
           </div>
           <div className="space-y-4">
             {sites.map((s) => (
               <div key={s.id}>
-                <div className="mb-1 flex items-center justify-between text-sm">
-                  <span className="font-semibold text-slate-800">
-                    {s.name} <span className="ml-1 text-xs text-slate-400">{s.code}</span>
+                <div className="mb-1.5 flex items-center justify-between gap-3 text-sm">
+                  <span className="truncate font-medium text-slate-800">
+                    {s.name} <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-500">{s.code}</span>
                   </span>
-                  <span className="text-xs text-slate-500">{s.done}/{s.tasks} tasks · {s.members} workers</span>
+                  <span className="shrink-0 text-xs text-slate-500"><b className="text-slate-800">{s.progress}%</b> · {s.done}/{s.tasks} tasks · {s.members} workers</span>
                 </div>
                 <Progress value={s.progress} />
               </div>
@@ -86,48 +140,33 @@ export default function Dashboard({
           </div>
         </div>
 
-        {/* Upcoming deadlines */}
-        <div className="card p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-800">Upcoming Deadlines</h3>
-            <a href="/portal/tasks" className="text-xs font-semibold text-brand-600 hover:underline">View all →</a>
-          </div>
-          <ul className="divide-y divide-slate-100">
-            {upcoming.map((t) => (
-              <li key={t.id} className="flex items-center justify-between py-2.5">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-slate-800">{t.title}</p>
-                  <p className="text-xs text-slate-500">{t.site} · due {fmtDate(t.dueDate)} · {t.assignees} assigned</p>
-                </div>
-                <Badge className={
-                  t.priority === "URGENT" ? "bg-red-100 text-red-700" :
-                  t.priority === "HIGH" ? "bg-orange-100 text-orange-700" :
-                  "bg-slate-100 text-slate-600"
-                }>{t.priority}</Badge>
+        <div className="card p-5">
+          <h3 className="section-title mb-4">Recent activity</h3>
+          <ol className="relative space-y-4 border-l border-slate-200 pl-5">
+            {activity.map((a) => (
+              <li key={a.id} className="relative">
+                <span className="absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-brand-500 ring-1 ring-brand-200" />
+                <p className="text-sm text-slate-800">
+                  <span className="font-medium">{a.action.replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase())}</span>
+                  {a.detail ? <span className="text-slate-500"> · {a.detail}</span> : null}
+                </p>
+                <p className="text-xs text-slate-400">{a.user ?? "System"} · {fmtDate(a.createdAt)}</p>
               </li>
             ))}
-            {upcoming.length === 0 && <p className="py-4 text-sm text-slate-400">Nothing due soon.</p>}
-          </ul>
+            {activity.length === 0 && <p className="text-sm text-slate-400">No activity yet.</p>}
+          </ol>
         </div>
-      </div>
-
-      {/* Activity feed */}
-      <div className="card mt-6 p-4">
-        <h3 className="mb-3 text-sm font-bold text-slate-800">Recent Activity</h3>
-        <ul className="divide-y divide-slate-100">
-          {activity.map((a) => (
-            <li key={a.id} className="flex items-center gap-3 py-2.5 text-sm">
-              <span className="badge bg-slate-100 text-slate-600">{a.action.replace(/_/g, " ")}</span>
-              <span className="min-w-0 flex-1 truncate text-slate-700">{a.detail}</span>
-              <span className="whitespace-nowrap text-xs text-slate-400">{a.user ?? "System"} · {fmtDate(a.createdAt)}</span>
-            </li>
-          ))}
-          {activity.length === 0 && <p className="py-4 text-sm text-slate-400">No activity yet.</p>}
-        </ul>
       </div>
     </Shell>
   );
 }
+
+const PRIORITY: Record<string, string> = {
+  URGENT: "bg-red-50 text-red-700 ring-1 ring-red-200",
+  HIGH: "bg-orange-50 text-orange-700 ring-1 ring-orange-200",
+  MEDIUM: "bg-blue-50 text-blue-700 ring-1 ring-blue-200",
+  LOW: "bg-slate-100 text-slate-600 ring-1 ring-slate-200",
+};
 
 export async function getServerSideProps(ctx: GetServerSidePropsContext) {
   const session = await getSession(ctx);

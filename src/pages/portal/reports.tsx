@@ -2,7 +2,8 @@ import { GetServerSidePropsContext } from "next";
 import { getSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import Shell from "@/components/Shell";
-import { StatCard, Progress, Badge, minutesToHm } from "@/components/ui";
+import { ReceiptText, CircleCheck, Wallet, HardHat } from "lucide-react";
+import { StatCard, Progress, Badge, minutesToHm, money, moneyShort } from "@/components/ui";
 import { homeFor, isManagement } from "@/lib/rbac";
 
 type EmpRow = {
@@ -90,10 +91,10 @@ export default function ReportsPage() {
 
       {fin && (
         <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-          <StatCard label="Total Billed" value={`$${(fin.billed / 1000).toFixed(1)}k`} accent="blue" />
-          <StatCard label="Received" value={`$${(fin.received / 1000).toFixed(1)}k`} accent="emerald" />
-          <StatCard label="Outstanding" value={`$${(fin.outstanding / 1000).toFixed(1)}k`} accent="brand" />
-          <StatCard label="Labor Cost (all logged hours)" value={`$${(fin.payroll / 1000).toFixed(1)}k`} accent="slate" />
+          <StatCard label="Total billed (incl. VAT)" icon={ReceiptText} value={moneyShort(fin.billed)} accent="blue" />
+          <StatCard label="Received" icon={CircleCheck} value={moneyShort(fin.received)} accent="emerald" />
+          <StatCard label="Outstanding" icon={Wallet} value={moneyShort(fin.outstanding)} accent="brand" />
+          <StatCard label="Labour cost (logged hours)" icon={HardHat} value={moneyShort(fin.payroll)} accent="slate" />
         </div>
       )}
 
@@ -124,7 +125,7 @@ export default function ReportsPage() {
                 <td className="td w-40"><Progress value={((e.completed + e.open) / maxTasks) * 100} /></td>
                 <td className="td">{e.hours.toFixed(1)}h</td>
                 <td className="td">{e.lateDays > 0 ? <Badge className="bg-orange-100 text-orange-700">{e.lateDays}</Badge> : "0"}</td>
-                <td className="td">${e.hourlyRate}/h</td>
+                <td className="td money">{money(e.hourlyRate)}/hr</td>
               </tr>
             ))}
             {emps.length === 0 && <tr><td className="td text-slate-400" colSpan={7}>Loading…</td></tr>}
@@ -156,7 +157,7 @@ export default function ReportsPage() {
                 <td className="td">{s.workers}</td>
                 <td className="td">{s.done}/{s.tasks}</td>
                 <td className="td w-48"><div className="flex items-center gap-2"><div className="flex-1"><Progress value={s.progress} /></div><span className="text-xs font-bold">{s.progress}%</span></div></td>
-                <td className="td">${s.budget.toLocaleString()}</td>
+                <td className="td money">{s.budget ? money(s.budget) : "—"}</td>
               </tr>
             ))}
             {siteRows.length === 0 && <tr><td className="td text-slate-400" colSpan={6}>Loading…</td></tr>}

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { formatMoney } from "@/lib/currency";
 import { prisma } from "@/lib/prisma";
 import { ok, bad, handler, parseBody, apiManagement, sameOrigin } from "@/lib/api";
 import { recalcInvoiceStatus, computeTotals } from "@/lib/invoicing";
@@ -8,7 +9,7 @@ import { PaymentMethod } from "@prisma/client";
 const createSchema = z.object({
   invoiceId: z.string().min(1),
   amount: z.number().positive(),
-  method: z.enum(["CASH", "BANK_TRANSFER", "CARD", "UPI", "CHEQUE", "OTHER"]).default("BANK_TRANSFER"),
+  method: z.enum(["CASH", "BANK_TRANSFER", "CHEQUE", "ESEWA", "KHALTI", "FONEPAY", "CARD", "OTHER"]).default("BANK_TRANSFER"),
   reference: z.string().max(80).optional().nullable(),
 });
 
@@ -56,7 +57,7 @@ export default handler(async (req, res) => {
   const admins = await prisma.user.findMany({ where: { role: "ADMIN", status: "ACTIVE" }, select: { id: true } });
   await notifyMany(admins.map((a) => a.id), {
     title: "Payment received",
-    body: `${payment.amount.toLocaleString("en-US", { style: "currency", currency: "USD" })} recorded on ${invoice.number} by ${me.name}`,
+    body: `${formatMoney(payment.amount)} recorded on ${invoice.number} by ${me.name}`,
     type: "SYSTEM",
     link: "/portal/invoices",
   });
