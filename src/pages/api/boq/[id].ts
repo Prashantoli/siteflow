@@ -14,7 +14,6 @@ const itemSchema = z.object({
 const updateSchema = z.object({
   title: z.string().min(2).max(160).optional(),
   siteId: z.string().optional().nullable(),
-  currency: z.string().optional(),
   notes: z.string().max(1000).optional().nullable(),
   status: z.enum(["DRAFT", "APPROVED", "SUPERSEDED"]).optional(),
   items: z.array(itemSchema).optional(),
@@ -43,7 +42,6 @@ export default handler(async (req, res) => {
       data: {
         title: data.title,
         siteId: data.siteId,
-        currency: data.currency,
         notes: data.notes,
         status: data.status,
         ...(data.items ? { items: { deleteMany: {}, create: data.items } } : {}),

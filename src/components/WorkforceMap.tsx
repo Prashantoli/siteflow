@@ -26,6 +26,8 @@ const COLORS = {
 /** Map auto-fits bounds after markers render. */
 function FitBounds({ points }: { points: [number, number][] }) {
   const map = useMap();
+  const key = points.map((p) => p.join(",")).join("|");
+  // Re-fit only when the set of points changes (not on every parent render).
   useEffect(() => {
     if (points.length === 0) return;
     if (points.length === 1) {
@@ -33,7 +35,7 @@ function FitBounds({ points }: { points: [number, number][] }) {
       return;
     }
     map.fitBounds(points, { padding: [40, 40] });
-  }, [map, points]);
+  }, [map, key]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
 
@@ -52,16 +54,16 @@ export default function WorkforceMap({ workers, sites }: { workers: MapWorker[];
   const center: [number, number] = allPoints[0] ?? [27.7172, 85.324]; // Kathmandu fallback
 
   return (
-    <div className="card overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
-        <h3 className="text-sm font-bold text-slate-800">🗺️ Deployment Map — live worker locations</h3>
+    <div className="card isolate overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
+        <h3 className="section-title">Live deployment map</h3>
         <div className="flex items-center gap-3 text-[11px] font-medium text-slate-500">
           <span className="flex items-center gap-1"><span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: COLORS.busy }} /> Busy</span>
           <span className="flex items-center gap-1"><span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: COLORS.free }} /> Free</span>
           <span className="flex items-center gap-1"><span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: COLORS.site }} /> Site geofence</span>
         </div>
       </div>
-      <div style={{ height: 420 }}>
+      <div style={{ height: 360 }}>
         <MapContainer center={center} zoom={8} scrollWheelZoom style={{ height: "100%", width: "100%" }}>
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

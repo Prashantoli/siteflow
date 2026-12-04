@@ -3,7 +3,7 @@ import { getSession } from "next-auth/react";
 import { useCallback, useEffect, useState } from "react";
 import Shell from "@/components/Shell";
 import DualDatePicker from "@/components/DualDatePicker";
-import { Modal, Badge, StatCard, EmptyState, CurrencySelect, useBaseCurrency } from "@/components/ui";
+import { Modal, Badge, StatCard, EmptyState, moneyIn } from "@/components/ui";
 import { PO_STATUS_LABEL, PO_STATUS_COLOR, NEPAL_VAT_PERCENT } from "@/lib/orders";
 import { formatDual } from "@/lib/nepal";
 import { homeFor, isManagement } from "@/lib/rbac";
@@ -32,10 +32,6 @@ export default function PurchaseOrdersPage() {
     taxPercent: String(NEPAL_VAT_PERCENT), discountAmount: "0", currency: "NPR", notes: "",
     items: [{ ...emptyItem }],
   });
-  const base = useBaseCurrency();
-  useEffect(() => {
-    setForm((f) => (f.currency === "NPR" ? { ...f, currency: base } : f));
-  }, [base]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -82,9 +78,7 @@ export default function PurchaseOrdersPage() {
         siteId: form.siteId || null,
         orderDate: form.orderDate,
         expectedDate: form.expectedDate || null,
-        taxPercent: parseFloat(form.taxPercent) || 0,
         discountAmount: parseFloat(form.discountAmount) || 0,
-        currency: form.currency,
         notes: form.notes || null,
         items: form.items.map((i) => ({ ...i, qty: parseFloat(String(i.qty)) || 0, unitPrice: parseFloat(String(i.unitPrice)) || 0, remark: i.remark || null })),
       }),
@@ -149,16 +143,14 @@ export default function PurchaseOrdersPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="text-sm font-extrabold text-slate-900">{o.number}</p>
                     <Badge className={PO_STATUS_COLOR[o.status]}>{PO_STATUS_LABEL[o.status] ?? o.status}</Badge>
-                    <Badge className="bg-slate-100 text-slate-600">{o.currency}</Badge>
-                  </div>
+                                      </div>
                   <p className="mt-1 text-sm font-semibold text-slate-700">{o.vendorName}{o.vendorVat ? ` · VAT ${o.vendorVat}` : ""}</p>
                   <p className="text-xs text-slate-500">
                     {o.site ? `🏗️ ${o.site.name} · ` : ""}ordered {formatDual(o.orderDate)}
                     {o.expectedDate ? ` · expected ${formatDual(o.expectedDate)}` : ""} · {o.items.length} items
                   </p>
                   <p className="mt-1 text-xs text-slate-400">
-                    Subtotal Rs.{o.totals.subtotal.toLocaleString("en-IN")} · VAT Rs.{o.totals.tax.toLocaleString("en-IN")} ·
-                    Total <strong className="text-slate-600">Rs.{o.totals.total.toLocaleString("en-IN")}</strong>
+                    Taxable {moneyIn(o.totals.subtotal - o.totals.discount)} · VAT 13% {moneyIn(o.totals.tax)} · Total <strong className="text-slate-700">{moneyIn(o.totals.total)}</strong>
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -193,13 +185,9 @@ export default function PurchaseOrdersPage() {
                 {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             </div>
-            <div>
-              <label className="label">Currency</label>
-              <CurrencySelect value={form.currency} onChange={(currency) => setForm({ ...form, currency })} />
-            </div>
             <div><DualDatePicker label="Order date" value={form.orderDate} onChange={(v) => setForm({ ...form, orderDate: v })} /></div>
             <div><DualDatePicker label="Expected delivery" value={form.expectedDate} onChange={(v) => setForm({ ...form, expectedDate: v })} /></div>
-            <div><label className="label">VAT % (Nepal standard 13)</label><input className="input" type="number" min={0} max={50} step="0.5" value={form.taxPercent} onChange={(e) => setForm({ ...form, taxPercent: e.target.value })} /></div>
+            <div><label className="label">VAT</label><div className="input flex items-center justify-between bg-slate-50 text-slate-600"><span>13% (Nepal VAT)</span><span className="text-xs text-slate-400">fixed</span></div></div>
             <div><label className="label">Discount amount</label><input className="input" type="number" min={0} step="any" value={form.discountAmount} onChange={(e) => setForm({ ...form, discountAmount: e.target.value })} /></div>
           </div>
 
@@ -236,8 +224,7 @@ export default function PurchaseOrdersPage() {
 
           <div className="flex items-center justify-between border-t border-slate-100 pt-3">
             <p className="text-sm text-slate-500">
-              Subtotal <strong>Rs.{form.items.reduce((s, i) => s + (parseFloat(String(i.qty)) || 0) * (parseFloat(String(i.unitPrice)) || 0), 0).toLocaleString("en-IN")}</strong>
-              {" "}· VAT {form.taxPercent}%
+              {(() => { const sub = form.items.reduce((s, i) => s + (parseFloat(String(i.qty)) || 0) * (parseFloat(String(i.unitPrice)) || 0), 0); const disc = Math.min(parseFloat(form.discountAmount) || 0, sub); const vat = Math.round((sub - disc) * 13) / 100; return (<>Taxable <strong>{moneyIn(sub - disc)}</strong> + VAT 13% <strong>{moneyIn(vat)}</strong> = <strong className="text-slate-900">{moneyIn(sub - disc + vat)}</strong></>); })()}
             </p>
             <div className="flex gap-2">
               <button type="button" className="btn-outline" onClick={() => setModal(false)}>Cancel</button>

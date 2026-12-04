@@ -111,7 +111,7 @@ export default function WorkforcePage() {
                   </div>
                   <div>
                     <p className="text-sm font-bold text-slate-900">{c.name}</p>
-                    <p className="text-xs text-slate-400">{c.jobTitle ?? "Worker"} · ${c.hourlyRate}/h</p>
+                    <p className="text-xs text-slate-400">{c.jobTitle ?? "Worker"} · Rs. {c.hourlyRate.toLocaleString("en-IN")}/hr</p>
                   </div>
                 </div>
                 {statusBadge(c)}

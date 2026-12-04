@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CURRENCY, VAT_PERCENT } from "@/lib/currency";
 import { prisma } from "@/lib/prisma";
 import { ok, bad, handler, parseBody, apiManagement, apiUser, sameOrigin } from "@/lib/api";
 import { nextSoNumber, orderTotals } from "@/lib/orders";
@@ -21,9 +22,7 @@ const createSchema = z.object({
   siteId: z.string().optional().nullable(),
   orderDate: z.string().optional(),
   deliveryDate: z.string().optional().nullable(),
-  taxPercent: z.number().min(0).max(50).default(13),
   discountAmount: z.number().min(0).default(0),
-  currency: z.string().default("NPR"),
   notes: z.string().max(1000).optional().nullable(),
   items: z.array(itemSchema).min(1),
 });
@@ -59,9 +58,9 @@ export default handler(async (req, res) => {
         siteId: data.siteId ?? null,
         orderDate: data.orderDate ? new Date(data.orderDate) : new Date(),
         deliveryDate: data.deliveryDate ? new Date(data.deliveryDate) : null,
-        taxPercent: data.taxPercent,
+        taxPercent: VAT_PERCENT,
         discountAmount: data.discountAmount,
-        currency: data.currency,
+        currency: CURRENCY,
         notes: data.notes ?? null,
         createdById: me.id,
         items: { create: data.items },

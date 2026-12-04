@@ -60,7 +60,7 @@ async function main() {
       passwordHash: password,
       role: "MANAGER",
       jobTitle: "Site Manager — North District",
-      hourlyRate: 45,
+      hourlyRate: 360,
     },
   });
   const mgr2 = await prisma.user.create({
@@ -71,19 +71,19 @@ async function main() {
       passwordHash: password,
       role: "MANAGER",
       jobTitle: "Site Manager — Riverside",
-      hourlyRate: 45,
+      hourlyRate: 360,
     },
   });
 
   const workersData = [
-    { name: "Vijay Kumar", email: "worker@siteflow.com", jobTitle: "Mason", hourlyRate: 18, phone: "+91 98100 20001" },
-    { name: "Suresh Yadav", email: "suresh@siteflow.com", jobTitle: "Electrician", hourlyRate: 22, phone: "+91 98100 20002" },
-    { name: "Anil Das", email: "anil@siteflow.com", jobTitle: "Plumber", hourlyRate: 20, phone: "+91 98100 20003" },
-    { name: "Farhan Ali", email: "farhan@siteflow.com", jobTitle: "Crane Operator", hourlyRate: 26, phone: "+91 98100 20004" },
-    { name: "Deepa Singh", email: "deepa@siteflow.com", jobTitle: "Welder", hourlyRate: 21, phone: "+91 98100 20005" },
-    { name: "Manoj Patil", email: "manoj@siteflow.com", jobTitle: "Carpenter", hourlyRate: 19, phone: "+91 98100 20006" },
-    { name: "Kiran Shah", email: "kiran@siteflow.com", jobTitle: "Painter", hourlyRate: 16, phone: "+91 98100 20007" },
-    { name: "Ravi Bose", email: "ravi@siteflow.com", jobTitle: "General Laborer", hourlyRate: 12, phone: "+91 98100 20008" },
+    { name: "Vijay Kumar", email: "worker@siteflow.com", jobTitle: "Mason", hourlyRate: 140, phone: "+91 98100 20001" },
+    { name: "Suresh Yadav", email: "suresh@siteflow.com", jobTitle: "Electrician", hourlyRate: 180, phone: "+91 98100 20002" },
+    { name: "Anil Das", email: "anil@siteflow.com", jobTitle: "Plumber", hourlyRate: 160, phone: "+91 98100 20003" },
+    { name: "Farhan Ali", email: "farhan@siteflow.com", jobTitle: "Crane Operator", hourlyRate: 210, phone: "+91 98100 20004" },
+    { name: "Deepa Singh", email: "deepa@siteflow.com", jobTitle: "Welder", hourlyRate: 170, phone: "+91 98100 20005" },
+    { name: "Manoj Patil", email: "manoj@siteflow.com", jobTitle: "Carpenter", hourlyRate: 150, phone: "+91 98100 20006" },
+    { name: "Kiran Shah", email: "kiran@siteflow.com", jobTitle: "Painter", hourlyRate: 130, phone: "+91 98100 20007" },
+    { name: "Ravi Bose", email: "ravi@siteflow.com", jobTitle: "General Laborer", hourlyRate: 100, phone: "+91 98100 20008" },
   ];
   const workers = [] as { id: string; name: string }[];
   for (const w of workersData) {
@@ -403,7 +403,7 @@ async function main() {
     { userId: workers[3].id, title: "URGENT task assigned", body: "Crane maintenance & safety inspection — due tomorrow", type: "TASK_ASSIGNED" as const, link: "/portal/my-day" },
     { userId: workers[1].id, title: "Shift reminder", body: "Your shift at Skyline Tower starts tomorrow at 08:00", type: "REMINDER" as const, link: "/portal/my-day" },
     { userId: mgr1.id, title: "Task overdue", body: "Crane maintenance & safety inspection is past 60% expected progress", type: "SYSTEM" as const, link: "/portal/tasks" },
-    { userId: admin.id, title: "Invoice payment received", body: "Invoice INV-2026-001 received a payment of $45,000", type: "SYSTEM" as const, link: "/portal/invoices" },
+    { userId: admin.id, title: "Invoice payment received", body: "Invoice INV-2026-001 received a payment of Rs. 45,000", type: "SYSTEM" as const, link: "/portal/invoices" },
   ];
   for (const n of notifs) {
     await prisma.notification.create({ data: { ...n, createdAt: daysAgo(1, 9) } });
@@ -420,7 +420,7 @@ async function main() {
       status: "PARTIALLY_PAID",
       issueDate: daysAgo(20),
       dueDate: daysAgo(-10),
-      taxPercent: 18,
+      taxPercent: 13,
       notes: "Milestone 4 billing — structural works up to 11th floor.",
       createdById: mgr1.id,
       items: {
@@ -444,7 +444,7 @@ async function main() {
       status: "SENT",
       issueDate: daysAgo(8),
       dueDate: daysFromNow(22),
-      taxPercent: 18,
+      taxPercent: 13,
       notes: "Facade cladding — east elevation progress billing.",
       createdById: mgr2.id,
       items: {
@@ -465,7 +465,7 @@ async function main() {
       status: "PAID",
       issueDate: daysAgo(30),
       dueDate: daysAgo(15),
-      taxPercent: 18,
+      taxPercent: 13,
       notes: "Site fencing & gate installation — final.",
       createdById: mgr2.id,
       items: {
@@ -583,8 +583,7 @@ async function main() {
       { key: "company.email", value: "billing@buildright.example" },
       { key: "company.phone", value: "+977-1-4567890" },
       { key: "company.address", value: "Ward 10, Thamel, Kathmandu 44600, Nepal" },
-      { key: "billing.defaultTaxPercent", value: "13" },
-      { key: "billing.currency", value: "NPR" },
+      { key: "company.pan", value: "600123456" },
       { key: "notifications.reminderHours", value: "2" },
     ],
   });
@@ -593,7 +592,7 @@ async function main() {
   await prisma.activityLog.createMany({
     data: [
       { userId: mgr1.id, action: "TASK_CREATED", entity: "Task", entityId: createdTasks[0].id, detail: "Pour concrete — 12th floor slab", createdAt: daysAgo(2, 9) },
-      { userId: admin.id, action: "PAYMENT_RECORDED", entity: "Invoice", entityId: inv1.id, detail: "$45,000 via BANK_TRANSFER", createdAt: daysAgo(12, 11) },
+      { userId: admin.id, action: "PAYMENT_RECORDED", entity: "Invoice", entityId: inv1.id, detail: "Rs. 45,000 via BANK_TRANSFER", createdAt: daysAgo(12, 11) },
       { userId: mgr2.id, action: "INVOICE_SENT", entity: "Invoice", entityId: "INV-2026-002", detail: "Sent to Riverside Retail Holdings", createdAt: daysAgo(8, 10) },
     ],
   });

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { ok, bad, handler, parseBody, apiManagement, sameOrigin } from "@/lib/api";
 import { computeTotals, nextInvoiceNumber, recalcInvoiceStatus } from "@/lib/invoicing";
+import { CURRENCY, VAT_PERCENT } from "@/lib/currency";
 
 const itemSchema = z.object({
   desc: z.string().min(1).max(300),
@@ -14,10 +15,10 @@ const createSchema = z.object({
   clientName: z.string().min(2).max(120),
   clientEmail: z.string().email().optional().nullable(),
   clientPhone: z.string().max(24).optional().nullable(),
+  clientPan: z.string().max(20).optional().nullable(),
+  clientAddress: z.string().max(200).optional().nullable(),
   siteId: z.string().optional().nullable(),
   dueDate: z.string(),
-  taxPercent: z.number().min(0).max(100).default(0),
-  currency: z.string().length(3).default("NPR"),
   notes: z.string().max(1000).optional().nullable(),
   items: z.array(itemSchema).min(1),
   status: z.enum(["DRAFT", "SENT"]).default("DRAFT"),
@@ -58,11 +59,14 @@ export default handler(async (req, res) => {
         clientName: data.clientName,
         clientEmail: data.clientEmail ?? null,
         clientPhone: data.clientPhone ?? null,
+        clientPan: data.clientPan || null,
+        clientAddress: data.clientAddress || null,
         siteId: data.siteId ?? null,
         status: data.status,
         dueDate: new Date(data.dueDate),
-        taxPercent: data.taxPercent,
-        currency: data.currency.toUpperCase(),
+        // Every bill is in Nepalese Rupees with 13% VAT added; clients cannot override this.
+        taxPercent: VAT_PERCENT,
+        currency: CURRENCY,
         notes: data.notes ?? null,
         createdById: me.id,
         items: { create: data.items },

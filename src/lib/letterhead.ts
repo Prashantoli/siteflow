@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { getCompany } from "@/lib/settings";
 import { orderTotals } from "@/lib/orders";
 import { formatDual } from "@/lib/nepal";
-import { formatMoney } from "@/lib/currency";
+import { formatMoney, amountInWords } from "@/lib/currency";
 
 type DocKind = "PO" | "SO";
 
@@ -101,7 +101,7 @@ export async function buildOrderHtml(kind: DocKind, orderId: string): Promise<st
       <div class="right">
         ${company.phone ? `<div>📞 ${escapeHtml(company.phone)}</div>` : ""}
         ${company.email ? `<div>✉ ${escapeHtml(company.email)}</div>` : ""}
-        <div class="pan">PAN/VAT: 999999999</div>
+        ${company.pan ? `<div class="pan">PAN/VAT No.: ${escapeHtml(company.pan)}</div>` : ""}
       </div>
     </div>
 
@@ -136,6 +136,8 @@ export async function buildOrderHtml(kind: DocKind, orderId: string): Promise<st
         <tr><td colspan="4" class="r"><strong style="font-size:14px">Grand Total (${cur})</strong></td><td colspan="2" class="r"><strong style="font-size:14px">${m(totals.total)}</strong></td></tr>
       </tfoot>
     </table>
+
+    <div class="amount-words"><strong>In words:</strong> ${amountInWords(totals.total)}</div>
 
     <div class="notes">
       <strong>Notes:</strong> ${escapeHtml(order.notes || "—")}<br/>
